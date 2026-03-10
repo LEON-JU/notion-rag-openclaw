@@ -1,0 +1,25 @@
+# Phase 1: 基础依赖
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+python-dotenv==1.0.0
+pyyaml==6.0.1
+
+# 向量数据库
+chromadb==0.4.22
+
+# 硅基流动 API (OpenAI 兼容)
+openai>=1.10.0
+
+# NumPy (兼容性修复)
+numpy<2.0.0
+
+# Notion MCP
+mcp==0.9.1
+
+# 文本处理
+tiktoken==0.5.2
+
+# 工具
+requests==2.31.0
+aiohttp==3.9.1

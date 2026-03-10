@@ -1,6 +1,6 @@
 """
-Notion 客户端模块
-直接使用 Notion API（不通过 MCP）
+Notion Client Module
+Directly uses Notion API (not through MCP)
 """
 import requests
 import time
@@ -9,21 +9,21 @@ from src.config import Config
 
 
 class NotionClient:
-    """Notion API 客户端"""
+    """Notion API Client"""
 
     def __init__(self, integration_token: Optional[str] = None, api_url: Optional[str] = None):
         """
-        初始化 Notion 客户端
+        Initialize Notion client
 
         Args:
-            integration_token: Integration Token（默认从配置读取）
-            api_url: API URL（默认从配置读取）
+            integration_token: Integration Token (defaults to reading from configuration)
+            api_url: API URL (defaults to reading from configuration)
         """
         self.api_key = integration_token or Config.NOTION_INTEGRATION_TOKEN
         self.api_url = api_url or Config.NOTION_API_URL
 
         if not self.api_key:
-            raise ValueError("Notion Integration Token 未设置，请设置 NOTION_INTEGRATION_TOKEN 环境变量")
+            raise ValueError("Notion Integration Token is not set. Please set the NOTION_INTEGRATION_TOKEN environment variable.")
 
         self.headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -33,23 +33,23 @@ class NotionClient:
 
     def _request(self, method: str, endpoint: str, data: dict = None) -> Dict[str, Any]:
         """
-        发送 HTTP 请求
+        Send an HTTP request
 
         Args:
-            method: HTTP 方法
-            endpoint: API 端点
-            data: 请求数据
+            method: HTTP method
+            endpoint: API endpoint
+            data: Request data
 
         Returns:
-            响应 JSON
+            Response JSON
         """
         url = f"{self.api_url}/{endpoint}"
         response = requests.request(method, url, headers=self.headers, json=data)
 
         if response.status_code == 429:
-            # 速率限制，等待后重试
+            # Rate limit, wait and retry
             retry_after = int(response.headers.get("Retry-After", 1))
-            print(f"⏳ 速率限制，等待 {retry_after} 秒...")
+            print(f"⏳ Rate limit exceeded, waiting {retry_after} seconds...")
             time.sleep(retry_after)
             return self._request(method, endpoint, data)
 
@@ -58,13 +58,13 @@ class NotionClient:
 
     def search_pages(self, query: str = "") -> List[Dict[str, Any]]:
         """
-        搜索页面
+        Search pages
 
         Args:
-            query: 搜索查询（空字符串返回所有）
+            query: Search query (empty string returns all)
 
         Returns:
-            页面列表
+            List of pages
         """
         data = {}
         if query:
@@ -74,30 +74,30 @@ class NotionClient:
         results = response.get("results", [])
         pages = [r for r in results if r.get("object") == "page"]
 
-        print(f"🔍 找到 {len(pages)} 个页面")
+        print(f"🔍 Found {len(pages)} pages")
         return pages
 
     def get_page(self, page_id: str) -> Dict[str, Any]:
         """
-        获取页面信息
+        Get page information
 
         Args:
-            page_id: 页面 ID
+            page_id: Page ID
 
         Returns:
-            页面信息
+            Page information
         """
         return self._request("GET", f"pages/{page_id}")
 
     def get_page_title(self, page: Dict[str, Any]) -> str:
         """
-        获取页面标题
+        Get page title
 
         Args:
-            page: 页面对象
+            page: Page object
 
         Returns:
-            标题
+            Title
         """
         title = ""
         title_prop = page.get("properties", {}).get("title", {})
@@ -105,19 +105,19 @@ class NotionClient:
         if title_prop.get("type") == "title":
             title_parts = title_prop.get("title", [])
             if title_parts:
-                title = title_parts[0].get("plain_text", "无标题")
+                title = title_parts[0].get("plain_text", "Untitled")
 
-        return title or "无标题"
+        return title or "Untitled"
 
     def get_page_content(self, page_id: str) -> str:
         """
-        获取页面内容（递归提取所有块）
+        Get page content (recursively extract all blocks)
 
         Args:
-            page_id: 页面 ID
+            page_id: Page ID
 
         Returns:
-            页面文本内容
+            Page text content
         """
         blocks = self.get_blocks(page_id)
         content = self._extract_text_from_blocks(blocks)
@@ -125,14 +125,14 @@ class NotionClient:
 
     def get_blocks(self, block_id: str, start_cursor: str = None) -> List[Dict[str, Any]]:
         """
-        获取块的子块
+        Get child blocks of a block
 
         Args:
-            block_id: 块 ID
-            start_cursor: 分页游标
+            block_id: Block ID
+            start_cursor: Pagination cursor
 
         Returns:
-            块列表
+            List of blocks
         """
         url = f"blocks/{block_id}/children"
         if start_cursor:
@@ -141,7 +141,7 @@ class NotionClient:
         response = self._request("GET", url)
         blocks = response.get("results", [])
 
-        # 递归获取子块
+        # Recursively get child blocks
         for block in blocks:
             if block.get("has_children"):
                 child_blocks = self.get_blocks(block["id"])
@@ -151,20 +151,20 @@ class NotionClient:
 
     def _extract_text_from_blocks(self, blocks: List[Dict[str, Any]]) -> str:
         """
-        从块中提取文本
+        Extract text from blocks
 
         Args:
-            blocks: 块列表
+            blocks: List of blocks
 
         Returns:
-            提取的文本
+            Extracted text
         """
         text_parts = []
 
         for block in blocks:
             block_type = block.get("type")
 
-            # 提取文本内容
+            # Extract text content
             if block_type in ["paragraph", "heading_1", "heading_2", "heading_3", "bulleted_list_item", "numbered_list_item", "quote", "to_do"]:
                 content = block.get(block_type, {})
                 rich_text = content.get("rich_text", [])
@@ -173,7 +173,7 @@ class NotionClient:
                     if rt.get("type") == "text":
                         text_parts.append(rt["text"]["content"])
 
-                # 处理子块
+                # Process child blocks
                 if block.get("has_children"):
                     child_text = self._extract_text_from_blocks(block.get("children", []))
                     if child_text:
@@ -193,47 +193,47 @@ class NotionClient:
 
     def get_page_url(self, page_id: str) -> str:
         """
-        获取页面 URL
+        Get page URL
 
         Args:
-            page_id: 页面 ID
+            page_id: Page ID
 
         Returns:
-            页面 URL
+            Page URL
         """
         return f"https://notion.so/{page_id.replace('-', '')}"
 
 
 if __name__ == "__main__":
-    # 测试 Notion 客户端
-    print("🧪 测试 Notion 客户端...")
+    # Test Notion client
+    print("🧪 Testing Notion Client...")
 
     try:
         client = NotionClient()
 
-        # 搜索页面
-        print("\n📄 搜索页面...")
+        # Search pages
+        print("\n📄 Searching pages...")
         pages = client.search_pages()
 
         if pages:
-            print(f"✅ 找到 {len(pages)} 个页面\n")
+            print(f"✅ Found {len(pages)} pages\n")
 
-            # 获取第一个页面的内容
+            # Get content of the first page
             page = pages[0]
             page_id = page["id"]
             title = client.get_page_title(page)
 
-            print(f"📖 页面标题: {title}")
-            print(f"🔗 页面链接: {client.get_page_url(page_id)}")
+            print(f"📖 Page title: {title}")
+            print(f"🔗 Page link: {client.get_page_url(page_id)}")
 
             content = client.get_page_content(page_id)
-            print(f"\n📝 页面内容 ({len(content)} 字符):")
+            print(f"\n📝 Page content ({len(content)} characters):")
             print(content[:500] + "..." if len(content) > 500 else content)
         else:
-            print("⚠️ 未找到任何页面，请检查 Notion Integration 配置")
+            print("⚠️ No pages found, please check the Notion Integration configuration")
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
-        print("\n💡 提示:")
-        print("  1. 确保已在 Notion 中创建 Integration")
-        print("  2. 将 Integration Token 设置为环境变量 NOTION_INTEGRATION_TOKEN")
-        print("  3. 确保 Integration 对页面有读取权限")
+        print(f"❌ Test failed: {e}")
+        print("\n💡 Tips:")
+        print("  1. Make sure you have created an Integration in Notion")
+        print("  2. Set the Integration Token as the environment variable NOTION_INTEGRATION_TOKEN")
+        print("  3. Ensure the Integration has read permissions for the pages")

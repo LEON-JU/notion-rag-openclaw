@@ -1,49 +1,49 @@
 """
-测试 Notion API 连接
-需要先配置 NOTION_INTEGRATION_TOKEN
+Test Notion API Connection
+You need to configure the NOTION_INTEGRATION_TOKEN first
 """
 import sys
 sys.path.insert(0, '.')
 
 def test_notion_connection():
-    """测试 Notion API 连接"""
+    """Test Notion API connection"""
     print('=' * 50)
-    print('🔍 Notion API 连接测试')
+    print('🔍 Notion API Connection Test')
     print('=' * 50)
     
     try:
         from src.notion_client import NotionClient
         from src.config import Config
         
-        # 检查配置
-        print('📋 当前配置:')
+        # Check configuration
+        print('📋 Current configuration:')
         print(f'  API URL: {Config.NOTION_API_URL}')
-        print(f'  Integration Token: {"已配置" if Config.NOTION_INTEGRATION_TOKEN != "your_notion_token_here" else "❌ 未配置配置"}')
+        print(f'  Integration Token: {"Configured" if Config.NOTION_INTEGRATION_TOKEN != "your_notion_token_here" else "❌ Not Configured"}')
         
         if Config.NOTION_INTEGRATION_TOKEN == "your_notion_token_here":
-            print('\n❌ Notion Integration Token 未配置')
-            print('\n📝 配置步骤:')
-            print('1. 访问 https://www.notion.so/my-integrations')
-            print('2. 点击 "+ New integration"')
-            print('3. 填写名称和关联的 workspace')
-            print('4. 点击 "Submit" 创建 Integration')
-            print('5. 复制 "Internal Integration Token"')
-            print('6. 将 token 设置到 .env 文件中的 NOTION_INTEGRATION_TOKEN')
-            print('\n示例:')
+            print('\n❌ Notion Integration Token not configured')
+            print('\n📝 Configuration steps:')
+            print('1. Visit https://www.notion.so/my-integrations')
+            print('2. Click "+ New integration"')
+            print('3. Fill in the name and associated workspace')
+            print('4. Click "Submit" to create Integration')
+            print('5. Copy the "Internal Integration Token"')
+            print('6. Set the token in the .env file under NOTION_INTEGRATION_TOKEN')
+            print('\nExample:')
             print('NOTION_INTEGRATION_TOKEN=secret_xxxxxxxxxxxxxxxxx')
             return False
         
-        print('\n🔗 连接 Notion API...')
+        print('\n🔗 Connecting to Notion API...')
         client = NotionClient()
         
-        print('📄 搜索页面...')
+        print('📄 Searching pages...')
         pages = client.search_pages()
         
         if pages:
-            print(f'✅ 成功连接 Notion API!')
-            print(f'📄 找到 {len(pages)} 个页面\n')
+            print(f'✅ Successfully connected to Notion API!')
+            print(f'📄 Found {len(pages)} pages\n')
             
-            for i, page in enumerate(pages[:5]):  # 只显示前5个
+            for i, page in enumerate(pages[:5]):  # Display only the first 5
                 title = client.get_page_title(page)
                 page_id = page['id']
                 url = client.get_page_url(page_id)
@@ -51,43 +51,43 @@ def test_notion_connection():
                 print(f'     ID: {page_id}')
                 print(f'     URL: {url}')
                 
-                if i < 2:  # 只获取前2个页面的内容预览
+                if i < 2:  # Get content preview for the first 2 pages
                     try:
                         content = client.get_page_content(page_id)
                         preview = content[:200] + "..." if len(content) > 200 else content
-                        print(f'     内容预览: {preview}')
+                        print(f'     Content preview: {preview}')
                     except Exception as e:
-                        print(f'     ⚠️ 无法获取内容: {e}')
+                        print(f'     ⚠️ Unable to fetch content: {e}')
                 print()
                 
-            print('\n💡 提示:')
-            print('- 如果没有找到页面，请检查 Integration 是否有页面访问权限')
-            print('- 需要在页面设置中添加 Integration 到 "Connections"')
+            print('\n💡 Tips:')
+            print('- If no pages were found, check if the Integration has page access permissions')
+            print('- The Integration needs to be added to the "Connections" in the page settings')
             return True
         else:
-            print('⚠️ API 连接成功但没有找到页面')
-            print('\n💡 可能的原因:')
-            print('  1. Integration 没有页面访问权限')
-            print('  2. Workspace 中没有页面')
-            print('  3. Integration 未添加到页面的 Connections')
-            print('\n📝 解决步骤:')
-            print('  1. 打开 Notion 页面')
-            print('  2. 点击右上角 "..."')
-            print('  3. 选择 "Connections"')
-            print('  4. 添加你的 Integration')
+            print('⚠️ API connection successful but no pages found')
+            print('\n💡 Possible reasons:')
+            print('  1. Integration does not have page access permissions')
+            print('  2. No pages in the workspace')
+            print('  3. Integration not added to the page "Connections"')
+            print('\n📝 Resolution steps:')
+            print('  1. Open Notion page')
+            print('  2. Click the "..." on the top right')
+            print('  3. Choose "Connections"')
+            print('  4. Add your Integration')
             return False
             
     except Exception as e:
-        print(f'❌ Notion API 测试失败: {e}')
+        print(f'❌ Notion API test failed: {e}')
         import traceback
         traceback.print_exc()
         return False
 
 
 def test_sync_service():
-    """测试同步服务"""
+    """Test synchronization service"""
     print('\n' + '=' * 50)
-    print('🔍 同步服务测试')
+    print('🔍 Synchronization Service Test')
     print('=' * 50)
     
     try:
@@ -95,65 +95,65 @@ def test_sync_service():
         from src.config import Config
         
         if Config.NOTION_INTEGRATION_TOKEN == "your_notion_token_here":
-            print('❌ Notion API 未配置，跳过同步服务测试')
+            print('❌ Notion API not configured, skipping synchronization service test')
             return False
         
-        print('🔄 初始化同步服务...')
+        print('🔄 Initializing synchronization service...')
         sync_service = SyncService()
-        print('✅ 同步服务初始化成功')
+        print('✅ Synchronization service initialized successfully')
         
-        print('📊 当前同步状态:')
+        print('📊 Current synchronization status:')
         status = sync_service.get_status()
-        print(f'  向量库文档数: {status["vector_db"]["document_count"]}')
-        print(f'  已同步页面数: {len(status["sync_state"]["pages"])}')
+        print(f'  Vector database document count: {status["vector_db"]["document_count"]}')
+        print(f'  Synced page count: {len(status["sync_state"]["pages"])}')
         
-        print('\n🔄 执行完整同步...')
+        print('\n🔄 Executing full synchronization...')
         stats = sync_service.sync_all()
         
-        print(f'\n✅ 同步完成!')
-        print(f'  处理页面: {stats["processed"]}')
-        print(f'  新增文档: {stats["added"]}')
-        print(f'  更新文档: {stats["updated"]}')
-        print(f'  跳过文档: {stats["skipped"]}')
-        print(f'  错误: {stats["errors"]}')
+        print(f'\n✅ Synchronization complete!')
+        print(f'  Processed pages: {stats["processed"]}')
+        print(f'  New documents: {stats["added"]}')
+        print(f'  Updated documents: {stats["updated"]}')
+        print(f'  Skipped documents: {stats["skipped"]}')
+        print(f'  Errors: {stats["errors"]}')
         
         return True
         
     except Exception as e:
-        print(f'❌ 同步服务测试失败: {e}')
+        print(f'❌ Synchronization service test failed: {e}')
         import traceback
         traceback.print_exc()
         return False
 
 
 def main():
-    """主测试函数"""
+    """Main test function"""
     print('\n' + '🚀' * 20)
-    print('Notion RAG - Notion API 测试')
+    print('Notion RAG - Notion API Test')
     print('🚀' * 20 + '\n')
     
-    # 测试 Notion 连接
+    # Test Notion connection
     connection_ok = test_notion_connection()
     
     if connection_ok:
-        # 测试同步服务
+        # Test synchronization service
         sync_ok = test_sync_service()
         
         if sync_ok:
             print('\n' + '=' * 50)
-            print('🎉 Notion 集成测试全部通过!')
+            print('🎉 All Notion integration tests passed!')
             print('=' * 50)
-            print('\n📝 下一步:')
-            print('  1. 启动 API 服务: python -m uvicorn src.api:app --reload')
-            print('  2. 访问 API 文档: http://localhost:8000/docs')
-            print('  3. 使用 /api/sync 手动同步 Notion 内容')
-            print('  4. 使用 /api/search 进行语义搜索')
+            print('\n📝 Next steps:')
+            print('  1. Start the API service: python -m uvicorn src.api:app --reload')
+            print('  2. Access the API documentation: http://localhost:8000/docs')
+            print('  3. Use /api/sync to manually sync Notion content')
+            print('  4. Use /api/search for semantic search')
             return 0
         else:
             return 1
     else:
         print('\n' + '=' * 50)
-        print('⚠️ 请先配置 Notion API')
+        print('⚠️ Please configure Notion API first')
         print('=' * 50)
         return 1
 

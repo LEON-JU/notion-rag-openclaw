@@ -1,6 +1,6 @@
 """
-FastAPI 服务模块
-提供语义搜索 API
+FastAPI Service Module
+Provides semantic search API
 """
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -10,21 +10,21 @@ from src.embedding import EmbeddingClient
 from src.vector_store import VectorStore
 from src.sync_service import SyncService
 
-# 初始化 FastAPI 应用
+# Initialize FastAPI application
 app = FastAPI(
     title="Notion RAG API",
-    description="基于 Notion 的语义搜索 API",
+    description="Semantic search API based on Notion",
     version="1.0.0"
 )
 
-# 初始化服务
+# Initialize services
 embedding_client = None
 vector_store = None
 sync_service = None
 
 
 def init_services():
-    """初始化服务"""
+    """Initialize services"""
     global embedding_client, vector_store, sync_service
 
     if embedding_client is None:
@@ -35,7 +35,7 @@ def init_services():
         sync_service = SyncService()
 
 
-# 请求模型
+# Request models
 class SearchRequest(BaseModel):
     query: str
     top_k: int = 5
@@ -46,19 +46,19 @@ class SearchResponse(BaseModel):
     results: List[Dict[str, Any]]
 
 
-# API 端点
+# API Endpoints
 
 @app.on_event("startup")
 async def startup():
-    """启动时初始化服务"""
-    print("🚀 启动服务...")
+    """Initialize services on startup"""
+    print("🚀 Starting services...")
     init_services()
-    print("✅ 服务启动完成")
+    print("✅ Services started successfully")
 
 
 @app.get("/")
 async def root():
-    """根路径"""
+    """Root path"""
     return {
         "name": "Notion RAG API",
         "version": "1.0.0",
@@ -68,7 +68,7 @@ async def root():
 
 @app.get("/api/health")
 async def health():
-    """健康检查"""
+    """Health check"""
     return {
         "status": "healthy",
         "services": {
@@ -81,7 +81,7 @@ async def health():
 
 @app.get("/api/status")
 async def status():
-    """获取系统状态"""
+    """Get system status"""
     init_services()
 
     vector_db_stats = vector_store.get_stats()
@@ -99,24 +99,24 @@ async def status():
 @app.post("/api/search", response_model=SearchResponse)
 async def search(request: SearchRequest):
     """
-    语义搜索
+    Semantic search
 
     Args:
-        request: 搜索请求
+        request: Search request
 
     Returns:
-        搜索结果
+        Search results
     """
     init_services()
 
     if not request.query:
-        raise HTTPException(status_code=400, detail="查询不能为空")
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
 
     try:
-        # 向量化查询
+        # Vectorize the query
         query_embedding = embedding_client.embed(request.query)
 
-        # 搜索向量库
+        # Search the vector store
         results = vector_store.search(
             query_embedding=query_embedding,
             top_k=request.top_k,
@@ -125,16 +125,16 @@ async def search(request: SearchRequest):
 
         return {"results": results}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"搜索失败: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
 
 
 @app.post("/api/sync")
 async def sync():
     """
-    手动同步
+    Manual synchronization
 
     Returns:
-        同步结果
+        Synchronization results
     """
     init_services()
 
@@ -142,26 +142,26 @@ async def sync():
         stats = sync_service.sync_all()
         return stats
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"同步失败: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Synchronization failed: {str(e)}")
 
 
 @app.post("/api/clear")
 async def clear():
-    """清空向量库"""
+    """Clear the vector store"""
     init_services()
 
     try:
         vector_store.clear()
-        return {"status": "success", "message": "向量库已清空"}
+        return {"status": "success", "message": "Vector store cleared"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"清空失败: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Clear failed: {str(e)}")
 
 
 if __name__ == "__main__":
     import uvicorn
 
     print("=" * 50)
-    print("🚀 启动 Notion RAG API 服务")
+    print("🚀 Starting Notion RAG API service")
     print("=" * 50)
     Config.print_config()
 

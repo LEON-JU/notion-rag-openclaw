@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-API 服务启动脚本
+API Service Startup Script
 """
 import sys
 import uvicorn
 from pathlib import Path
 
-# 添加 src 目录到路径
+# Add the src directory to the path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import Config
 
 if __name__ == "__main__":
     print("=" * 50)
-    print("🚀 启动 Notion RAG API 服务")
+    print("🚀 Starting Notion RAG API Service")
     print("=" * 50)
     Config.print_config()
 

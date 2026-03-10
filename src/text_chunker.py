@@ -1,6 +1,6 @@
 """
-文本分块模块
-智能分块，支持重叠
+Text Chunking Module
+Intelligent chunking, supports overlap
 """
 import tiktoken
 from typing import List, Tuple
@@ -8,61 +8,61 @@ from src.config import Config
 
 
 class TextChunker:
-    """文本分块器"""
+    """Text Chunker"""
 
     def __init__(self, chunk_size: int = None, chunk_overlap: int = None):
         """
-        初始化分块器
+        Initialize the chunker
 
         Args:
-            chunk_size: 每块大小（tokens，默认从配置读取）
-            chunk_overlap: 重叠大小（tokens，默认从配置读取）
+            chunk_size: Size of each chunk (tokens, defaults to reading from configuration)
+            chunk_overlap: Overlap size (tokens, defaults to reading from configuration)
         """
         self.chunk_size = chunk_size or Config.CHUNK_SIZE
         self.chunk_overlap = chunk_overlap or Config.CHUNK_OVERLAP
-        self.encoding = tiktoken.get_encoding("cl100k_base")  # 使用 GPT-4 的分词器
+        self.encoding = tiktoken.get_encoding("cl100k_base")  # Using GPT-4 tokenizer
 
     def count_tokens(self, text: str) -> int:
         """
-        计算 token 数量
+        Count the number of tokens
 
         Args:
-            text: 输入文本
+            text: Input text
 
         Returns:
-            token 数量
+            Token count
         """
         return len(self.encoding.encode(text))
 
     def split_by_paragraphs(self, text: str) -> List[str]:
         """
-        按段落分割文本
+        Split text by paragraphs
 
         Args:
-            text: 输入文本
+            text: Input text
 
         Returns:
-            段落列表
+            List of paragraphs
         """
-        # 按换行符分割
+        # Split by newline
         paragraphs = [p.strip() for p in text.split("\n") if p.strip()]
         return paragraphs
 
     def chunk(self, text: str, metadata: dict = None) -> List[dict]:
         """
-        智能分块
+        Intelligent chunking
 
         Args:
-            text: 输入文本
-            metadata: 元数据（会复制到每个块）
+            text: Input text
+            metadata: Metadata (will be copied to each chunk)
 
         Returns:
-            块列表，每个块包含 content, metadata, chunk_index
+            List of chunks, each containing content, metadata, chunk_index
         """
         if not text:
             return []
 
-        # 按段落分割
+        # Split by paragraphs
         paragraphs = self.split_by_paragraphs(text)
 
         chunks = []
@@ -73,17 +73,17 @@ class TextChunker:
         for paragraph in paragraphs:
             paragraph_tokens = self.count_tokens(paragraph)
 
-            # 如果当前块为空，直接添加
+            # If the current chunk is empty, directly add the paragraph
             if current_tokens == 0:
                 current_chunk = paragraph
                 current_tokens = paragraph_tokens
-            # 如果添加后不超过限制
+            # If adding the paragraph does not exceed the limit
             elif current_tokens + paragraph_tokens <= self.chunk_size:
                 current_chunk += "\n\n" + paragraph
                 current_tokens += paragraph_tokens
-            # 否则，保存当前块并开始新块
+            # Otherwise, save the current chunk and start a new one
             else:
-                # 添加重叠部分（如果配置了重叠）
+                # Add overlap if configured
                 if self.chunk_overlap > 0 and len(chunks) > 0:
                     overlap_text = chunks[-1]["content"][-self.chunk_overlap:]
                     current_chunk = overlap_text + "\n\n" + paragraph
@@ -92,25 +92,25 @@ class TextChunker:
                     current_chunk = paragraph
                     current_tokens = paragraph_tokens
 
-                # 保存之前的块
+                # Save the previous chunk
                 if chunks:
                     chunks[-1]["content"] = chunks[-1]["content"][:-self.chunk_overlap]
 
-                # 保存当前块
+                # Save the current chunk
                 chunks.append({
                     "content": current_chunk,
                     "metadata": {**metadata, "chunk_index": chunk_index} if metadata else {"chunk_index": chunk_index}
                 })
                 chunk_index += 1
 
-        # 保存最后一个块
+        # Save the last chunk
         if current_chunk and (not chunks or current_chunk != chunks[-1]["content"]):
             chunks.append({
                 "content": current_chunk,
                 "metadata": {**metadata, "chunk_index": chunk_index} if metadata else {"chunk_index": chunk_index}
             })
 
-        # 如果只有一段且太长，按 token 分割
+        # If there is only one paragraph and it's too long, split by tokens
         if len(chunks) == 1 and self.count_tokens(chunks[0]["content"]) > self.chunk_size:
             return self._split_long_text(text, metadata)
 
@@ -118,14 +118,14 @@ class TextChunker:
 
     def _split_long_text(self, text: str, metadata: dict = None) -> List[dict]:
         """
-        分割超长文本（按 token）
+        Split very long text (by tokens)
 
         Args:
-            text: 输入文本
-            metadata: 元数据
+            text: Input text
+            metadata: Metadata
 
         Returns:
-            块列表
+            List of chunks
         """
         tokens = self.encoding.encode(text)
         chunks = []
@@ -145,31 +145,31 @@ class TextChunker:
 
 
 if __name__ == "__main__":
-    # 测试分块
-    print("🧪 测试文本分块...")
+    # Test chunking
+    print("🧪 Testing text chunking...")
 
     chunker = TextChunker(chunk_size=100, chunk_overlap=20)
 
-    # 测试文本
+    # Test text
     text = """
-    Python 是一门高级编程语言，由 Guido van Rossum 于 1991 年创建。
+    Python is a high-level programming language created by Guido van Rossum in 1991.
 
-    它的设计哲学强调代码的可读性和简洁的语法。与 C++ 或 Java 等语言相比，Python 让开发者能够用更少的代码行表达概念。
+    Its design philosophy emphasizes readability of code and a simple syntax. Compared to languages like C++ or Java, Python allows developers to express concepts with fewer lines of code.
 
-    Python 支持多种编程范式，包括面向对象、命令式、函数式和过程式编程。它拥有一个完全动态的类型系统和自动内存管理功能。
+    Python supports multiple programming paradigms, including object-oriented, imperative, functional, and procedural programming. It has a fully dynamic type system and automatic memory management.
 
-    Python 在数据科学、机器学习、Web 开发、自动化等领域广泛应用。
+    Python is widely used in fields like data science, machine learning, web development, and automation.
     """
 
     metadata = {
         "page_id": "test_page",
-        "page_title": "Python 介绍"
+        "page_title": "Introduction to Python"
     }
 
     chunks = chunker.chunk(text, metadata)
 
-    print(f"\n✅ 分块完成，共 {len(chunks)} 个块:")
+    print(f"\n✅ Chunking completed, {len(chunks)} chunks:")
     for i, chunk in enumerate(chunks):
-        print(f"\n块 {i + 1} ({chunker.count_tokens(chunk['content'])} tokens):")
+        print(f"\nChunk {i + 1} ({chunker.count_tokens(chunk['content'])} tokens):")
         print(f"  {chunk['content'][:100]}...")
-        print(f"  元数据: {chunk['metadata']}")
+        print(f"  Metadata: {chunk['metadata']}")

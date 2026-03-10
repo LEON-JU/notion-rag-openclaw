@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-同步脚本
-命令行工具，用于同步 Notion 内容
+Synchronization Script
+Command-line tool for syncing Notion content
 """
 import sys
 import argparse
 from pathlib import Path
 
-# 添加 src 目录到路径
+# Add the src directory to the path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from sync_service import SyncService
@@ -15,57 +15,57 @@ from config import Config
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Notion RAG 同步工具")
-    parser.add_argument("--all", action="store_true", help="同步所有页面")
-    parser.add_argument("--page", type=str, help="同步指定页面 ID")
-    parser.add_argument("--status", action="store_true", help="查看同步状态")
-    parser.add_argument("--config", action="store_true", help="查看配置")
+    parser = argparse.ArgumentParser(description="Notion RAG Sync Tool")
+    parser.add_argument("--all", action="store_true", help="Sync all pages")
+    parser.add_argument("--page", type=str, help="Sync a specific page ID")
+    parser.add_argument("--status", action="store_true", help="View sync status")
+    parser.add_argument("--config", action="store_true", help="View configuration")
 
     args = parser.parse_args()
 
-    # 检查配置
+    # Check configuration
     if args.config:
         Config.print_config()
-        print(f"\n✅ 配置验证: {'通过' if Config.validate() else '失败'}")
+        print(f"\n✅ Configuration validation: {'Passed' if Config.validate() else 'Failed'}")
         return
 
-    # 初始化服务
-    print("🔧 初始化服务...")
+    # Initialize service
+    print("🔧 Initializing service...")
     service = SyncService()
 
-    # 查看状态
+    # View status
     if args.status:
-        print("\n📊 同步状态:")
+        print("\n📊 Sync status:")
         status = service.get_status()
 
-        print(f"\n向量库:")
-        print(f"  路径: {status['vector_db']['path']}")
-        print(f"  集合: {status['vector_db']['collection_name']}")
-        print(f"  文档数: {status['vector_db']['document_count']}")
+        print(f"\nVector database:")
+        print(f"  Path: {status['vector_db']['path']}")
+        print(f"  Collection: {status['vector_db']['collection_name']}")
+        print(f"  Document count: {status['vector_db']['document_count']}")
 
-        print(f"\n同步:")
-        print(f"  已同步页面: {len(status['sync_state']['pages'])}")
+        print(f"\nSync:")
+        print(f"  Synced pages: {len(status['sync_state']['pages'])}")
 
         if status['sync_state']['pages']:
-            print(f"\n页面列表:")
+            print(f"\nPage list:")
             for page_id, info in status['sync_state']['pages'].items():
-                print(f"  - {info['title']} ({info['chunk_count']} 块)")
+                print(f"  - {info['title']} ({info['chunk_count']} chunks)")
 
         return
 
-    # 同步指定页面
+    # Sync a specific page
     if args.page:
-        print(f"🔄 同步页面: {args.page}")
+        print(f"🔄 Syncing page: {args.page}")
         chunks = service.sync_page(args.page)
-        print(f"\n✅ 同步完成: {chunks} 个块")
+        print(f"\n✅ Sync complete: {chunks} chunks")
         return
 
-    # 同步所有页面
+    # Sync all pages
     if args.all:
         service.sync_all()
         return
 
-    # 默认显示帮助
+    # Default show help
     parser.print_help()
 
 

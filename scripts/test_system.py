@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-完整的系统测试脚本
-测试所有核心功能
+Complete System Test Script
+Tests all core functionalities
 """
 import sys
 sys.path.insert(0, '.')
 
 def test_imports():
-    """测试模块导入"""
+    """Test module imports"""
     print('=' * 50)
-    print('🔍 测试模块导入')
+    print('🔍 Testing module imports')
     print('=' * 50)
     
     try:
@@ -30,57 +30,57 @@ def test_imports():
         
         return True
     except Exception as e:
-        print(f'❌ 模块导入失败: {e}')
+        print(f'❌ Module import failed: {e}')
         return False
 
 
 def test_config():
-    """测试配置模块"""
+    """Test configuration module"""
     print('\n' + '=' * 50)
-    print('🔍 测试配置模块')
+    print('🔍 Testing configuration module')
     print('=' * 50)
     
     try:
         from src.config import Config
-        print('✅ Config 模块导入成功')
+        print('✅ Config module imported successfully')
         print(f'  API URL: {Config.SILICONFLOW_API_URL}')
-        print(f'  模型: {Config.SILICONFLOW_MODEL}')
+        print(f'  Model: {Config.SILICONFLOW_MODEL}')
         return True
     except Exception as e:
-        print(f'❌ 配置模块测试失败: {e}')
+        print(f'❌ Configuration module test failed: {e}')
         return False
 
 
 def test_embedding():
-    """测试向量化功能"""
+    """Test embedding functionality"""
     print('\n' + '=' * 50)
-    print('🔍 测试向量化功能')
+    print('🔍 Testing embedding functionality')
     print('=' * 50)
     
     try:
         from src.embedding import EmbeddingClient
         
         client = EmbeddingClient()
-        print('✅ EmbeddingClient 初始化成功')
+        print('✅ EmbeddingClient initialized successfully')
         
-        text = '这是一个测试文本'
+        text = 'This is a test text'
         embedding = client.embed(text)
-        print(f'✅ 单文本向量化成功: 维度 {len(embedding)}')
+        print(f'✅ Single text embedding successful: Dimension {len(embedding)}')
         
-        texts = ['第一个文本', '第二个文本']
+        texts = ['First text', 'Second text']
         embeddings = client.embed_batch(texts)
-        print(f'✅ 批量向量化成功: {len(embeddings)} 个向量')
+        print(f'✅ Batch embedding successful: {len(embeddings)} vectors')
         
         return True
     except Exception as e:
-        print(f'❌ 向量化测试失败: {e}')
+        print(f'❌ Embedding test failed: {e}')
         return False
 
 
 def test_vector_store():
-    """测试向量库功能"""
+    """Test vector store functionality"""
     print('\n' + '=' * 50)
-    print('🔍 测试向量库功能')
+    print('🔍 Testing vector store functionality')
     print('=' * 50)
     
     try:
@@ -88,13 +88,13 @@ def test_vector_store():
         from src.embedding import EmbeddingClient
         
         vector_store = VectorStore()
-        print('✅ VectorStore 初始化成功')
+        print('✅ VectorStore initialized successfully')
         
         stats = vector_store.get_stats()
-        print(f'✅ 向量库统计: {stats}')
+        print(f'✅ Vector store stats: {stats}')
         
         embedding_client = EmbeddingClient()
-        test_texts = ['测试文档1', '测试文档2']
+        test_texts = ['Test document 1', 'Test document 2']
         test_embeddings = embedding_client.embed_batch(test_texts)
         
         vector_store.add_documents(
@@ -103,97 +103,97 @@ def test_vector_store():
             embeddings=test_embeddings,
             metadatas=[{'source': 'test'}, {'source': 'test'}]
         )
-        print('✅ 添加文档成功')
+        print('✅ Documents added successfully')
         
-        query_embedding = embedding_client.embed('测试')
+        query_embedding = embedding_client.embed('Test')
         results = vector_store.search(query_embedding, top_k=2)
-        print(f'✅ 搜索成功: 返回 {len(results)} 个结果')
+        print(f'✅ Search successful: {len(results)} results returned')
         
         vector_store.clear()
-        print('✅ 清空测试数据成功')
+        print('✅ Test data cleared successfully')
         
         return True
     except Exception as e:
-        print(f'❌ 向量库测试失败: {e}')
+        print(f'❌ Vector store test failed: {e}')
         import traceback
         traceback.print_exc()
         return False
 
 
 def test_api():
-    """测试 FastAPI 应用"""
+    """Test FastAPI application"""
     print('\n' + '=' * 50)
-    print('🔍 测试 FastAPI 应用')
+    print('🔍 Testing FastAPI application')
     print('=' * 50)
     
     try:
         from src.api import app
-        print('✅ FastAPI 应用导入成功')
-        print(f'  应用标题: {app.title}')
-        print(f'  应用版本: {app.version}')
-        print(f'  路由数量: {len(app.routes)}')
+        print('✅ FastAPI application imported successfully')
+        print(f'  Application title: {app.title}')
+        print(f'  Application version: {app.version}')
+        print(f'  Number of routes: {len(app.routes)}')
         return True
     except Exception as e:
-        print(f'❌ API 测试失败: {e}')
+        print(f'❌ API test failed: {e}')
         return False
 
 
 def test_sync_service():
-    """测试同步服务"""
+    """Test synchronization service"""
     print('\n' + '=' * 50)
-    print('🔍 测试同步服务')
+    print('🔍 Testing synchronization service')
     print('=' * 50)
     
     try:
         from src.sync_service import SyncService
         
         sync_service = SyncService()
-        print('✅ SyncService 初始化成功')
+        print('✅ SyncService initialized successfully')
         
         status = sync_service.get_status()
-        print(f'✅ 同步服务状态: 正常')
+        print(f'✅ Synchronization service status: Normal')
         
         return True
     except Exception as e:
-        print(f'❌ 同步服务测试失败: {e}')
+        print(f'❌ Synchronization service test failed: {e}')
         return False
 
 
 def main():
-    """运行所有测试"""
+    """Run all tests"""
     print('\n' + '🚀' * 20)
-    print('Notion RAG 系统完整测试')
+    print('Notion RAG System Full Test')
     print('🚀' * 20 + '\n')
     
     results = {
-        '模块导入': test_imports(),
-        '配置模块': test_config(),
-        '向量化功能': test_embedding(),
-        '向量库功能': test_vector_store(),
-        'FastAPI 应用': test_api(),
-        '同步服务': test_sync_service()
+        'Module Imports': test_imports(),
+        'Configuration Module': test_config(),
+        'Embedding Functionality': test_embedding(),
+        'Vector Store Functionality': test_vector_store(),
+        'FastAPI Application': test_api(),
+        'Synchronization Service': test_sync_service()
     }
     
     print('\n' + '=' * 50)
-    print('📊 测试结果汇总')
+    print('📊 Test Results Summary')
     print('=' * 50)
     
     passed = sum(results.values())
     total = len(results)
     
     for test_name, result in results.items():
-        status = '✅ 通过' if result else '❌ 失败'
+        status = '✅ Passed' if result else '❌ Failed'
         print(f'{test_name}: {status}')
     
     print('=' * 50)
-    print(f'总计: {passed}/{total} 测试通过')
+    print(f'Total: {passed}/{total} tests passed')
     print('=' * 50)
     
     if passed == total:
-        print('\n🎉 所有测试通过！系统运行正常！')
+        print('\n🎉 All tests passed! The system is running smoothly!')
         return 0
     else:
-        print(f'\n⚠️  {total - passed} 个测试失败')
+        print(f'\n⚠️ {total - passed} tests failed')
         return 1
 
 

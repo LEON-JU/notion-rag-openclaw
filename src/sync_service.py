@@ -1,6 +1,6 @@
 """
-同步服务模块
-从 Notion 同步内容到向量库
+Synchronization Service Module
+Sync content from Notion to the vector store
 """
 from typing import List, Dict, Any
 import hashlib
@@ -14,107 +14,107 @@ from src.config import Config
 
 
 class SyncService:
-    """同步服务"""
+    """Synchronization Service"""
 
     def __init__(self):
-        """初始化同步服务"""
+        """Initialize synchronization service"""
         self.notion_client = NotionClient()
         self.chunker = TextChunker()
         self.embedding_client = EmbeddingClient()
         self.vector_store = VectorStore()
 
-        # 同步状态文件
+        # Synchronization state file
         self.state_file = Path(Config.VECTOR_DB_PATH).parent / "sync_state.json"
         self.state = self._load_state()
 
     def _load_state(self) -> Dict[str, Any]:
-        """加载同步状态"""
+        """Load synchronization state"""
         if self.state_file.exists():
             with open(self.state_file, "r", encoding="utf-8") as f:
                 return json.load(f)
         return {"pages": {}}
 
     def _save_state(self) -> None:
-        """保存同步状态"""
+        """Save synchronization state"""
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
         with open(self.state_file, "w", encoding="utf-8") as f:
             json.dump(self.state, f, indent=2, ensure_ascii=False)
 
     def _compute_hash(self, text: str) -> str:
-        """计算文本哈希"""
+        """Compute the hash of the text"""
         return hashlib.md5(text.encode()).hexdigest()
 
     def sync_page(self, page_id: str) -> int:
         """
-        同步单个页面
+        Sync a single page
 
         Args:
-            page_id: 页面 ID
+            page_id: Page ID
 
         Returns:
-            同步的块数量
+            Number of chunks synced
         """
-        print(f"\n🔄 开始同步页面: {page_id}")
+        print(f"\n🔄 Starting to sync page: {page_id}")
 
-        # 获取页面信息
+        # Get page information
         try:
             page = self.notion_client.get_page(page_id)
         except Exception as e:
-            print(f"❌ 获取页面失败: {e}")
+            print(f"❌ Failed to get page: {e}")
             return 0
 
         title = self.notion_client.get_page_title(page)
-        print(f"📖 页面标题: {title}")
+        print(f"📖 Page title: {title}")
 
-        # 获取页面内容
+        # Get page content
         content = self.notion_client.get_page_content(page_id)
 
         if not content.strip():
-            print("⚠️ 页面内容为空，跳过")
+            print("⚠️ Page content is empty, skipping")
             return 0
 
-        # 检查是否需要更新
+        # Check if update is needed
         current_hash = self._compute_hash(content)
         last_hash = self.state["pages"].get(page_id, {}).get("hash")
 
         if last_hash == current_hash:
-            print("✅ 页面内容未变化，跳过")
+            print("✅ Page content has not changed, skipping")
             return 0
 
-        print(f"📝 页面内容: {len(content)} 字符")
+        print(f"📝 Page content: {len(content)} characters")
 
-        # 分块
+        # Chunking the content
         chunks = self.chunker.chunk(content, metadata={
             "page_id": page_id,
             "page_title": title,
             "page_url": self.notion_client.get_page_url(page_id)
         })
 
-        print(f"✂️ 分块完成: {len(chunks)} 个块")
+        print(f"✂️ Chunking completed: {len(chunks)} chunks")
 
         if not chunks:
             return 0
 
-        # 生成 ID 和文本
+        # Generate IDs and texts
         ids = [f"{page_id}_{chunk['metadata']['chunk_index']}" for chunk in chunks]
         texts = [chunk["content"] for chunk in chunks]
         metadatas = [chunk["metadata"] for chunk in chunks]
 
-        # 向量化
-        print("🧠 开始向量化...")
+        # Vectorize
+        print("🧠 Starting vectorization...")
         embeddings = self.embedding_client.embed_batch_with_chunks(texts, batch_size=50)
 
-        # 删除旧的文档（如果存在）
-        existing_ids = [f"{page_id}_{i}" for i in range(100)]  # 估计最大块数
+        # Delete old documents (if any)
+        existing_ids = [f"{page_id}_{i}" for i in range(100)]  # Estimated max chunk count
         try:
             self.vector_store.delete(existing_ids)
         except:
             pass
 
-        # 添加新文档
+        # Add new documents
         self.vector_store.add_documents(ids, texts, embeddings, metadatas)
 
-        # 更新状态
+        # Update state
         self.state["pages"][page_id] = {
             "hash": current_hash,
             "title": title,
@@ -122,30 +122,30 @@ class SyncService:
         }
         self._save_state()
 
-        print(f"✅ 同步完成: {len(chunks)} 个块")
+        print(f"✅ Sync completed: {len(chunks)} chunks")
         return len(chunks)
 
     def sync_all(self) -> Dict[str, int]:
         """
-        同步所有页面
+        Sync all pages
 
         Returns:
-            同步统计
+            Synchronization statistics
         """
         print("=" * 50)
-        print("🚀 开始同步所有页面")
+        print("🚀 Starting to sync all pages")
         print("=" * 50)
 
-        # 获取所有页面
+        # Get all pages
         pages = self.notion_client.search_pages()
 
         if not pages:
-            print("⚠️ 未找到任何页面")
+            print("⚠️ No pages found")
             return {"total": 0, "synced": 0, "skipped": 0}
 
-        print(f"📄 找到 {len(pages)} 个页面")
+        print(f"📄 Found {len(pages)} pages")
 
-        # 同步每个页面
+        # Sync each page
         stats = {
             "total": len(pages),
             "synced": 0,
@@ -163,16 +163,16 @@ class SyncService:
                 stats["skipped"] += 1
 
         print("\n" + "=" * 50)
-        print("📊 同步完成")
-        print(f"  总页面: {stats['total']}")
-        print(f"  已同步: {stats['synced']}")
-        print(f"  已跳过: {stats['skipped']}")
+        print("📊 Sync completed")
+        print(f"  Total pages: {stats['total']}")
+        print(f"  Synced: {stats['synced']}")
+        print(f"  Skipped: {stats['skipped']}")
         print("=" * 50)
 
         return stats
 
     def get_status(self) -> Dict[str, Any]:
-        """获取同步状态"""
+        """Get synchronization status"""
         return {
             "vector_db": self.vector_store.get_stats(),
             "sync_state": self.state
@@ -180,21 +180,21 @@ class SyncService:
 
 
 if __name__ == "__main__":
-    # 测试同步服务
-    print("🧪 测试同步服务...")
+    # Test synchronization service
+    print("🧪 Testing synchronization service...")
 
     try:
         service = SyncService()
 
-        # 同步所有页面
+        # Sync all pages
         stats = service.sync_all()
 
-        # 获取状态
+        # Get status
         status = service.get_status()
-        print(f"\n📊 向量库状态:")
-        print(f"  文档数: {status['vector_db']['document_count']}")
+        print(f"\n📊 Vector store status:")
+        print(f"  Document count: {status['vector_db']['document_count']}")
 
     except Exception as e:
-        print(f"❌ 测试失败: {e}")
+        print(f"❌ Test failed: {e}")
         import traceback
         traceback.print_exc()
